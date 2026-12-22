@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>E-posta listesinden çıkış</title>
+<style>
+body{margin:0;background:#f3f4f6;font-family:Segoe UI,Arial,sans-serif;color:#1f2937;}
+.card{max-width:480px;margin:60px auto;background:#fff;border-radius:6px;border-top:3px solid #0f2a43;padding:32px;}
+h1{font-family:Georgia,'Times New Roman',serif;font-size:22px;color:#0f2a43;margin:0 0 12px;}
+p{line-height:1.6;margin:0 0 16px;font-size:15px;}
+.email{background:#f7f8f9;border:1px solid #eceef1;border-radius:14px;padding:10px 14px;font-size:14px;word-break:break-all;}
+button{background:#0f2a43;color:#fff;border:0;border-radius:6px;padding:12px 22px;font-size:15px;cursor:pointer;}
+.logo{display:block;margin:0 0 20px;}
+.contact{margin-top:20px;font-size:14px;}
+.contact a{color:#0f2a43;}
+.in{display:inline-block;background:#0a66c2;color:#fff;font:bold 12px Arial;padding:2px 5px;border-radius:3px;margin-right:4px;}
+.muted{color:#6b7280;font-size:12px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="card">
+  <img class="logo" src="{{ url_for('static', filename='img/logo.png') }}" alt="Mechasoft" width="160">
+{% if state == "ask" %}
+  <h1>Listeden çıkmak istiyor musunuz?</h1>
+  <p>Aşağıdaki adres için tanıtım e-postalarımızı durduracağız:</p>
+  <p class="email">{{ email }}</p>
+  <form method="post">
+    <input type="hidden" name="e" value="{{ email }}">
+    <input type="hidden" name="t" value="{{ token }}">
+    <button type="submit" name="confirm" value="1">Evet, listeden çıkar</button>
+  </form>
+  <p class="muted">Fikrinizi değiştirdiyseniz bu sayfayı kapatmanız yeterli.</p>
+{% elif state == "done" %}
+  <h1>Talebiniz alındı</h1>
+  <p>{{ email }} adresine bundan sonra tanıtım e-postası göndermeyeceğiz. Ayrıldığınız için üzgünüz.</p>
+  <p>Fikrinizi değiştirirseniz <a href="mailto:{{ config.CONTACT_RECIPIENT }}?subject=Listeye%20tekrar%20eklenmek%20istiyorum">listeye tekrar eklenmek istiyorum</a> yazmanız yeterli.</p>
+  <p class="contact">Bize her zaman ulaşabilirsiniz:<br>
+    <a href="mailto:{{ config.CONTACT_RECIPIENT }}">{{ config.CONTACT_RECIPIENT }}</a> ·
+    <a href="{{ config.UNSUB_WEBSITE }}">Web sitemiz</a> ·
+    <a href="{{ config.UNSUB_LINKEDIN }}"><span class="in">in</span>LinkedIn</a></p>
+{% elif state == "error" %}
+  <h1>Bir sorun oluştu</h1>
+  <p>Talebiniz kaydedilemedi. Lütfen {{ config.CONTACT_RECIPIENT }} adresine "ret" yazarak e-posta gönderin.</p>
+{% else %}
+  <h1>Bağlantı geçersiz</h1>
+  <p>Bu bağlantı eksik ya da hatalı. Listeden çıkmak için {{ config.CONTACT_RECIPIENT }} adresine "ret" yazarak e-posta gönderebilirsiniz.</p>
+{% endif %}
+  <p class="muted">{{ config.UNSUB_BRAND }}</p>
+</div>
+</body>
+</html>

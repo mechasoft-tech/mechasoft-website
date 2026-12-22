@@ -14,5 +14,8 @@ def create_app(config_object: type = Config) -> Flask:
 
     from .routes import bp
 
+    from .unsubscribe import bp as unsubscribe_bp
+
     app.register_blueprint(bp)
+    app.register_blueprint(unsubscribe_bp)
     return app
