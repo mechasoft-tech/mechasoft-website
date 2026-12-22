@@ -1,0 +1,18 @@
+{% from "components/ui.html" import section_head %}
+{% from "components/illustrations.html" import service_art %}
+<section id="services">
+  <div class="container section">
+    {{ section_head(site.services.title, site.services.intro) }}
+    <div class="bento">
+      {% for s in site.services['items'] %}
+      <div class="card service {{ 'service--wide' if loop.index in (1, 4) else 'service--narrow' }}">
+        {{ service_art(s.kind) }}
+        <div class="service__body">
+          <h3 class="h3">{{ s.title }}</h3>
+          <p>{{ s.text }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>

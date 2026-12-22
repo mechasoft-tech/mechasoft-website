@@ -1,0 +1,16 @@
+{% from "components/ui.html" import check %}
+{% from "components/illustrations.html" import hero_mockup %}
+<section class="hero">
+  <div class="hero__inner">
+    <h1 class="hero__title">{{ site.hero.title }}</h1>
+    <p class="hero__lead">{{ site.hero.lead }}</p>
+    <div class="hero__actions">
+      <a class="btn btn-primary btn--lg" href="#contact">{{ site.hero.cta1 }}</a>
+      <a class="btn btn-ghost btn--lg" href="#services">{{ site.hero.cta2 }}</a>
+    </div>
+    <div class="hero__chips">
+      {% for chip in site.hero.chips %}<span>{{ check() }}{{ chip }}</span>{% endfor %}
+    </div>
+  </div>
+  {{ hero_mockup() }}
+</section>

@@ -1,0 +1,27 @@
+/* Design tokens (from the Mechasoft landing-page design). */
+:root {
+  --bg: #F3F6FD;
+  --ink: #0F1030;
+  --navy: #12123A;
+  --muted: #555B8C;
+  --nav-link: #4A5080;
+
+  --blue: #3A5BFF;
+  --blue-light: #4F6DFF;
+  --blue-dark: #2C45D8;
+  --violet: #6B46F5;
+  --violet-dark: #5233D6;
+  --focus: #6B46F5;
+
+  --border: #E1E7FA;
+  --border-strong: #D3DBF7;
+  --tint: #EEF2FF;
+  --tint-violet: #EFEAFF;
+  --field-border: #8D93C9;
+
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-display: 'Inter', system-ui, sans-serif;
+
+  --container: 1120px;
+  --container-narrow: 1040px;
+}

@@ -1,0 +1,15 @@
+{% from "components/ui.html" import lang_switch %}
+<header class="nav-wrap">
+  <div class="nav">
+    <a class="nav__logo" href="#top" aria-label="{{ site.name }}">
+      <img src="{{ url_for('static', filename='img/logo.png') }}" alt="{{ site.name }}">
+    </a>
+    <nav class="nav__links" aria-label="{{ site.ui.main_nav }}">
+      {% for item in site.nav %}<a class="navlink" href="{{ item.href }}">{{ item.label }}</a>{% endfor %}
+    </nav>
+    <div class="nav__actions">
+      {{ lang_switch(site) }}
+      <a class="btn btn-primary btn--sm" href="#contact">{{ site.nav_cta }}</a>
+    </div>
+  </div>
+</header>
