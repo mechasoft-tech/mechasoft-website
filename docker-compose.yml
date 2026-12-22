@@ -8,6 +8,7 @@ services:
     environment:
       SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
       MESSAGES_FILE: /srv/instance/messages.jsonl
+      UNSUBSCRIBE_FILE: /srv/instance/unsubscribed.txt
     volumes:
       - messages:/srv/instance
     restart: unless-stopped

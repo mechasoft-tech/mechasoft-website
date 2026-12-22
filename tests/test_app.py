@@ -103,3 +103,157 @@ def test_turkish_form_errors_and_success(client, messages_file):
     res = client.post("/tr/contact", data=VALID, headers={"Accept": "application/json"})
     assert "Teşekkürler" in res.get_json()["message"]
     assert json.loads(messages_file.read_text(encoding="utf-8"))["lang"] == "tr"
+
+
+# ---- mailing-list opt-out (/cikis/) -----------------------------------------
+
+@pytest.fixture
+def unsub_client(tmp_path):
+    class Cfg(TestingConfig):
+        MESSAGES_FILE = str(tmp_path / "messages.jsonl")
+        UNSUBSCRIBE_FILE = str(tmp_path / "unsubscribed.txt")
+        UNSUB_SECRET = "test-secret"
+        UNSUB_LIST_KEY = "list-key"
+
+    app = create_app(Cfg)
+    return app.test_client(), tmp_path / "unsubscribed.txt"
+
+
+def _token(email):
+    import hashlib
+    import hmac
+    return hmac.new(b"test-secret", email.encode(), hashlib.sha256).hexdigest()
+
+
+def test_unsubscribe_asks_before_removing(unsub_client):
+    client, store = unsub_client
+    res = client.get("/cikis/", query_string={"e": "a@example.com", "t": _token("a@example.com")})
+    assert res.status_code == 200 and "Listeden çıkmak istiyor musunuz?" in res.get_data(as_text=True)
+    assert not store.exists()
+
+
+def test_unsubscribe_confirm_stores_once(unsub_client):
+    client, store = unsub_client
+    data = {"e": "a@example.com", "t": _token("a@example.com"), "confirm": "1"}
+    assert "Talebiniz alındı" in client.post("/cikis/", data=data).get_data(as_text=True)
+    client.post("/cikis/", data=data)
+    assert store.read_text(encoding="utf-8").split() == ["a@example.com"]
+
+
+def test_unsubscribe_rejects_bad_signature(unsub_client):
+    client, store = unsub_client
+    res = client.post("/cikis/", data={"e": "a@example.com", "t": "bad", "confirm": "1"})
+    assert res.status_code == 400 and not store.exists()
+
+
+def test_unsubscribe_one_click_post(unsub_client):
+    client, store = unsub_client
+    res = client.post("/cikis/?e=a%40example.com&t=" + _token("a@example.com"),
+                      data={"List-Unsubscribe": "One-Click"})
+    assert res.status_code == 200 and store.read_text(encoding="utf-8").split() == ["a@example.com"]
+
+
+def test_unsubscribe_list_needs_key(unsub_client):
+    client, _ = unsub_client
+    client.post("/cikis/", data={"e": "a@example.com", "t": _token("a@example.com"), "confirm": "1"})
+    assert client.get("/cikis/liste").status_code == 404
+    assert client.get("/cikis/liste?key=wrong").status_code == 404
+    assert client.get("/cikis/liste?key=list-key").get_data(as_text=True).split() == ["a@example.com"]
+
+
+def test_unsubscribe_disabled_without_secret(tmp_path):
+    class Cfg(TestingConfig):
+        UNSUBSCRIBE_FILE = str(tmp_path / "u.txt")
+
+    res = create_app(Cfg).test_client().get("/cikis/", query_string={"e": "a@example.com", "t": ""})
+    assert res.status_code == 400
+
+
+def test_unsubscribe_done_page_has_contact_links(unsub_client):
+    client, _ = unsub_client
+    html = client.post("/cikis/", data={"e": "a@example.com", "t": _token("a@example.com"), "confirm": "1"}).get_data(as_text=True)
+    assert "img/logo.png" in html and "linkedin.com/company/mechasoft-technology" in html
+    assert "listeye tekrar eklenmek istiyorum" in html
+
+
+def test_goodbye_email_is_html_with_logo(unsub_client, monkeypatch):
+    client, _ = unsub_client
+    sent = []
+
+    class FakeSMTP:
+        def __init__(self, *a, **k): pass
+        def __enter__(self): return self
+        def __exit__(self, *a): pass
+        def starttls(self): pass
+        def login(self, *a): pass
+        def send_message(self, m): sent.append(m)
+
+    from app.services import unsubscribe as svc
+    monkeypatch.setattr(svc.smtplib, "SMTP", FakeSMTP)
+    client.application.config["MAIL_SERVER"] = "smtp.test"
+    client.application.config["MAIL_SENDER"] = "gmail@example.com"
+    client.post("/cikis/", data={"e": "a@example.com", "t": _token("a@example.com"), "confirm": "1"})
+    user_msg = sent[0]
+    assert user_msg["To"] == "a@example.com" and user_msg["Subject"] == "Listemizden çıkarıldınız"
+    assert any(p.get_content_type() == "image/png" and p["Content-ID"] == "<logo>" for p in user_msg.walk())
+    assert user_msg["From"] == "gmail@example.com"
+    assert sent[1]["To"] == "info@mechasofttech.com"
+
+
+def test_unsubscribe_firestore_store(tmp_path, monkeypatch):
+    """What: with UNSUBSCRIBE_STORE=firestore the list is read/written through Firestore, not the file."""
+    docs = {}
+
+    class Doc:
+        def __init__(self, id): self.id = id
+        def create(self, data):
+            from google.api_core.exceptions import AlreadyExists
+            if self.id in docs:
+                raise AlreadyExists("exists")
+            docs[self.id] = {"email": data["email"]}
+
+    class Snap:
+        def __init__(self, d): self.d = d
+        def to_dict(self): return self.d
+
+    class Coll:
+        def document(self, id): return Doc(id)
+        def stream(self): return [Snap(d) for d in docs.values()]
+
+    from app.services import unsubscribe as svc
+    monkeypatch.setattr(svc, "_collection", lambda: Coll())
+
+    class Cfg(TestingConfig):
+        UNSUBSCRIBE_FILE = str(tmp_path / "u.txt")
+        UNSUBSCRIBE_STORE = "firestore"
+        UNSUB_SECRET = "test-secret"
+        UNSUB_LIST_KEY = "list-key"
+
+    client = create_app(Cfg).test_client()
+    data = {"e": "a@example.com", "t": _token("a@example.com"), "confirm": "1"}
+    assert client.post("/cikis/", data=data).status_code == 200
+    assert client.post("/cikis/", data=data).status_code == 200  # repeat is harmless
+    assert len(docs) == 1
+    assert client.get("/cikis/liste?key=list-key").get_data(as_text=True).split() == ["a@example.com"]
+    assert not (tmp_path / "u.txt").exists()
+
+
+def test_goodbye_email_prefers_unsub_mail_settings(unsub_client, monkeypatch):
+    """What: UNSUB_MAIL_* settings (company mailbox) win over the site's MAIL_* settings."""
+    client, _ = unsub_client
+    used = []
+
+    class FakeSSL:
+        def __init__(self, server, port, timeout=None): used.append((server, port))
+        def __enter__(self): return self
+        def __exit__(self, *a): pass
+        def login(self, *a): used.append(("login", a[0]))
+        def send_message(self, m): used.append(("from", m["From"]))
+
+    from app.services import unsubscribe as svc
+    monkeypatch.setattr(svc.smtplib, "SMTP_SSL", FakeSSL)
+    cfg = client.application.config
+    cfg.update(MAIL_SERVER="smtp.gmail.com", UNSUB_MAIL_SERVER="mail.test", UNSUB_MAIL_PORT=465,
+               UNSUB_MAIL_USERNAME="info@mechasofttech.com", UNSUB_MAIL_PASSWORD="x")
+    client.post("/cikis/", data={"e": "a@example.com", "t": _token("a@example.com"), "confirm": "1"})
+    assert ("mail.test", 465) in used and ("from", "info@mechasofttech.com") in used
