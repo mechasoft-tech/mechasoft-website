@@ -36,6 +36,8 @@ class Config:
     UNSUB_MAIL_SENDER = os.environ.get("UNSUB_MAIL_SENDER", "")
     # Address shown to people in the goodbye email and notified about each opt-out.
     UNSUB_CONTACT_EMAIL = os.environ.get("UNSUB_CONTACT_EMAIL", "info@mechasofttech.com")
+    # Public address of the site, used for the "add me back" link inside emails.
+    UNSUB_PUBLIC_URL = os.environ.get("UNSUB_PUBLIC_URL", "https://mechasofttech.com")
     UNSUB_LINKEDIN = os.environ.get("UNSUB_LINKEDIN", "https://www.linkedin.com/company/mechasoft-technology/")
     UNSUB_WEBSITE = os.environ.get("UNSUB_WEBSITE", "https://mechasofttech.com/tr/")
     UNSUB_BRAND = os.environ.get("UNSUB_BRAND", "Mechasoft Teknoloji ve Danışmanlık Ltd. Şti.")
