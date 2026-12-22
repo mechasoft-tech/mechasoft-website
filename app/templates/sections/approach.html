@@ -1,0 +1,15 @@
+{% from "components/ui.html" import section_head %}
+<section id="approach">
+  <div class="container section section--tight">
+    {{ section_head(site.approach.title, site.approach.intro) }}
+    <div class="steps">
+      {% for step in site.approach.steps %}
+      <div class="card step">
+        <span class="step__num step__num--{{ 'blue' if loop.index is odd else 'violet' }}">{{ loop.index }}</span>
+        <h3 class="h3">{{ step.title }}</h3>
+        <p>{{ step.text }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>

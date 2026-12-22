@@ -1,0 +1,25 @@
+<footer class="footer">
+  <div class="container footer__inner">
+    <div class="footer__top">
+      <div class="footer__brand">
+        <img src="{{ url_for('static', filename='img/logo.png') }}" alt="{{ site.name }}">
+        <p>{{ site.footer.tagline }}</p>
+      </div>
+      <div class="footer__cols">
+        <div class="footer__col">
+          <span class="footer__title">{{ site.footer.company }}</span>
+          {% for item in site.nav[:3] %}<a href="{{ item.href }}">{{ item.label }}</a>{% endfor %}
+        </div>
+        <div class="footer__col">
+          <span class="footer__title">{{ site.nav[3].label }}</span>
+          <a href="mailto:{{ site.contact_info.email }}">{{ site.contact_info.email }}</a>
+          <span>{{ site.contact_info.phone }}</span>
+          {% for loc in site.contact_info.locations %}<span>{{ loc }}</span>{% endfor %}
+        </div>
+      </div>
+    </div>
+    <div class="footer__legal">
+      <span>© {{ site.year }} {{ site.name }}. {{ site.ui.rights }}</span>
+    </div>
+  </div>
+</footer>

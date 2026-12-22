@@ -1,0 +1,14 @@
+{% from "components/ui.html" import arrow %}
+{% from "components/illustrations.html" import cta_mockup %}
+<section>
+  <div class="container cta-wrap">
+    <div class="cta">
+      <div class="cta__copy">
+        <h2 class="h2 h2--md">{{ site.cta.title }}</h2>
+        <p>{{ site.cta.text }}</p>
+        <a class="btn btn-primary btn--lg" href="#contact">{{ site.cta.button }}{{ arrow() }}</a>
+      </div>
+      {{ cta_mockup() }}
+    </div>
+  </div>
+</section>

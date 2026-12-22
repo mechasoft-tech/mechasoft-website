@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{# The page is an ordered list of section partials. Add/reorder here. #}
+{% block content %}
+  <div class="hero-wrap">
+    {% include "sections/nav.html" %}
+    {% include "sections/hero.html" %}
+  </div>
+  {% include "sections/services.html" %}
+  {% include "sections/approach.html" %}
+  {% include "sections/faq.html" %}
+  {% include "sections/cta.html" %}
+  {% include "sections/contact.html" %}
+  {% include "sections/footer.html" %}
+{% endblock %}

@@ -1,0 +1,18 @@
+{% from "components/ui.html" import chevron %}
+<section id="faq">
+  <div class="container section section--tight faq">
+    <div class="faq__head">
+      <h2 class="h2">{{ site.faq.title }}</h2>
+      <p class="section-head__intro">{{ site.faq.intro }}</p>
+    </div>
+    <div class="faq__list">
+      {% for f in site.faq['items'] %}
+      {# Same `name` => exclusive accordion in modern browsers; works without JS. #}
+      <details class="faq__item" name="faq"{{ ' open' if loop.first }}>
+        <summary class="faq__q"><span>{{ f.q }}</span>{{ chevron() }}</summary>
+        <p class="faq__a">{{ f.a }}</p>
+      </details>
+      {% endfor %}
+    </div>
+  </div>
+</section>

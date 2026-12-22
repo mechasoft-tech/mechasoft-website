@@ -1,0 +1,59 @@
+{# Reusable UI macros. Import with: {% from "components/ui.html" import ... %} #}
+
+{% macro check() -%}
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3A5BFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>
+{%- endmacro %}
+
+{% macro arrow() -%}
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+{%- endmacro %}
+
+{% macro chevron() -%}
+<svg class="faq__chev" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3A5BFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+{%- endmacro %}
+
+{# Centered title + intro used by the Services and Approach sections. #}
+{% macro section_head(title, intro) -%}
+<div class="section-head">
+  <h2 class="h2">{{ title }}</h2>
+  <p class="section-head__intro">{{ intro }}</p>
+</div>
+{%- endmacro %}
+
+{# Inline SVG flags (emoji flags don't render on Windows). #}
+{% macro flag(code) -%}
+{%- if code == "en" -%}
+<svg width="24" height="16" viewBox="0 0 24 16" aria-hidden="true"><rect width="24" height="16" fill="#012169"/><path d="M0 0L24 16M24 0L0 16" stroke="#fff" stroke-width="3"/><path d="M0 0L24 16M24 0L0 16" stroke="#C8102E" stroke-width="1.2"/><path d="M12 0V16M0 8H24" stroke="#fff" stroke-width="5"/><path d="M12 0V16M0 8H24" stroke="#C8102E" stroke-width="3"/></svg>
+{%- elif code == "tr" -%}
+<svg width="24" height="16" viewBox="0 0 24 16" aria-hidden="true"><rect width="24" height="16" fill="#E30A17"/><circle cx="9" cy="8" r="4" fill="#fff"/><circle cx="10.2" cy="8" r="3.2" fill="#E30A17"/><polygon points="13.6,6.3 14.011,7.434 15.217,7.475 14.266,8.216 14.599,9.375 13.6,8.7 12.601,9.375 12.934,8.216 11.983,7.475 13.189,7.434" fill="#fff"/></svg>
+{%- endif -%}
+{%- endmacro %}
+
+{# Language switcher: one link per language, current one marked. #}
+{% macro lang_switch(site) -%}
+<div class="lang-switch" role="group" aria-label="{{ site.ui.language }}">
+  {% for l in site.languages %}
+  <a class="lang-switch__item{{ ' is-active' if l.code == site.lang }}" href="{{ url_for('main.index', lang=l.code) }}" hreflang="{{ l.code }}" lang="{{ l.code }}" aria-label="{{ l.name }}"{% if l.code == site.lang %} aria-current="true"{% endif %}><span class="lang-switch__flag" aria-hidden="true">{{ flag(l.code) }}</span><span>{{ l.label }}</span></a>
+  {% endfor %}
+</div>
+{%- endmacro %}
+
+{# Contact-form field. #}
+{% macro field(f, wide=false) -%}
+<div class="field">
+  <label for="{{ f.id }}">{{ site.ui.labels[f.name] }}</label>
+  {{ f(**kwargs) }}
+  <span class="field__error" data-error-for="{{ f.name }}">{{ site.ui.errors[f.name] if f.errors }}</span>
+</div>
+{%- endmacro %}
+
+{# Contact detail rows (icon tile + text). kind: mail | phone | pin #}
+{% macro contact_icon(kind) -%}
+{%- if kind == "mail" -%}
+<span class="contact-row__icon contact-row__icon--blue"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3A5BFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span>
+{%- elif kind == "phone" -%}
+<span class="contact-row__icon contact-row__icon--blue"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3A5BFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg></span>
+{%- else -%}
+<span class="contact-row__icon contact-row__icon--violet"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6B46F5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11a7 7 0 00-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
+{%- endif -%}
+{%- endmacro %}
