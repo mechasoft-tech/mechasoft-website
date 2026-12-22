@@ -49,9 +49,31 @@ def confirm():
             svc.notify(email)
         except Exception:  # noqa: BLE001 - the opt-out is saved; the emails are a courtesy
             current_app.logger.exception("Opt-out emails failed")
-        return render_template("unsubscribe.html", state="done", email=email)
+        return render_template("unsubscribe.html", state="done", email=email, back_link=svc.resubscribe_link(email))
 
     return render_template("unsubscribe.html", state="ask", email=email, token=token)
+
+
+@bp.route("/geri", methods=["GET", "POST"])
+@csrf.exempt
+def resubscribe():
+    """Undo an opt-out. Asks first, because mail scanners may open links on their own."""
+    email = (request.values.get("e") or "").strip().lower()
+    token = request.values.get("t") or ""
+    if "@" not in email or not svc.is_valid(email, token, "resub:"):
+        return render_template("unsubscribe.html", state="invalid", email=email), 400
+    if request.method == "POST" and "confirm" in request.form:
+        try:
+            svc.remove(email)
+        except Exception:  # noqa: BLE001 - file or Firestore failure
+            current_app.logger.exception("Could not remove opt-out")
+            return render_template("unsubscribe.html", state="error", email=email), 500
+        try:
+            svc.notify_back(email)
+        except Exception:  # noqa: BLE001 - the change is saved; the note is a courtesy
+            current_app.logger.exception("Re-subscribe note failed")
+        return render_template("unsubscribe.html", state="back_done", email=email)
+    return render_template("unsubscribe.html", state="back_ask", email=email, token=token)
 
 
 @bp.get("/liste")

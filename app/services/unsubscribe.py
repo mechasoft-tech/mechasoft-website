@@ -1,6 +1,7 @@
 """Mailing-list opt-out: signed links, a stored opt-out list and confirmation emails."""
 import hashlib
 import hmac
+from urllib.parse import urlencode
 import smtplib
 import threading
 from email.message import EmailMessage
@@ -11,16 +12,24 @@ from flask import current_app
 _lock = threading.Lock()
 
 
-def sign(email: str) -> str:
-    """HMAC of the address, so only links we generated can unsubscribe someone."""
+def sign(email: str, purpose: str = "") -> str:
+    """HMAC of the address, so only links we generated work. `purpose` keeps the opt-out link
+    and the "add me back" link from being interchangeable (empty = opt-out, as in sent emails)."""
     key = current_app.config["UNSUB_SECRET"].encode()
-    return hmac.new(key, email.encode(), hashlib.sha256).hexdigest()
+    return hmac.new(key, (purpose + email).encode(), hashlib.sha256).hexdigest()
 
 
-def is_valid(email: str, token: str) -> bool:
+def is_valid(email: str, token: str, purpose: str = "") -> bool:
     if not email or not token or not current_app.config["UNSUB_SECRET"]:
         return False
-    return hmac.compare_digest(sign(email), token)
+    return hmac.compare_digest(sign(email, purpose), token)
+
+
+def resubscribe_link(email: str) -> str:
+    """Signed link in the goodbye email / done page that lets the person undo the opt-out."""
+    base = current_app.config["UNSUB_PUBLIC_URL"].rstrip("/")
+    query = urlencode({"e": email, "t": sign(email, "resub:")})
+    return f"{base}/cikis/geri?{query}"
 
 
 def _use_firestore() -> bool:
@@ -75,18 +84,43 @@ def add(email: str) -> None:
             f.write(email + "\n")
 
 
+def remove(email: str) -> None:
+    """Take the address off the opt-out list (the person asked to be added back)."""
+    if _use_firestore():
+        _collection().document(hashlib.sha256(email.encode()).hexdigest()).delete()
+        return
+    with _lock:
+        lines = [line for line in read_list() if line != email]
+        p = _path()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text("".join(line + "\n" for line in lines), encoding="utf-8")
+
+
+def notify_back(email: str) -> None:
+    """Tell us that someone asked to be added back. Best effort."""
+    mail = _mail_settings()
+    if mail is None:
+        return
+    msg = EmailMessage()
+    msg["Subject"] = f"Listeye geri döndü: {email}"
+    msg["From"] = mail["sender"]
+    msg["To"] = current_app.config["UNSUB_CONTACT_EMAIL"]
+    msg.set_content(f"{email} adresi kendi isteğiyle çıkış listesinden kaldırıldı.\n")
+    _send(mail, msg)
+
+
 def _goodbye(email: str) -> tuple[str, str]:
     """(plain text, html) of the short goodbye email. The HTML refers to the logo as cid:logo."""
     cfg = current_app.config
     contact, brand = cfg["UNSUB_CONTACT_EMAIL"], cfg["UNSUB_BRAND"]
-    back = f"mailto:{contact}?subject=Listeye%20tekrar%20eklenmek%20istiyorum"
+    back = resubscribe_link(email)
     text = (
         "Merhaba,\n\n"
         f"{email} adresini e-posta listemizden çıkardık; bu adrese artık tanıtım e-postası göndermeyeceğiz. "
         "Ayrıldığınız için üzgünüz.\n\n"
         "Bize her zaman ulaşabilirsiniz:\n"
         f"- E-posta: {contact}\n- Web: {cfg['UNSUB_WEBSITE']}\n- LinkedIn: {cfg['UNSUB_LINKEDIN']}\n\n"
-        f"Fikrinizi değiştirirseniz bu adrese yazmanız yeterli: {back}\n\n"
+        f"Fikrinizi değiştirirseniz bu bağlantıdan listeye tekrar katılabilirsiniz: {back}\n\n"
         "Bunu siz yapmadıysanız bu e-postayı yanıtlayarak bize bildirin.\n\n"
         f"{brand}\n"
     )
@@ -99,7 +133,7 @@ def _goodbye(email: str) -> tuple[str, str]:
         f'<a href="{cfg["UNSUB_WEBSITE"]}">web sitemiz</a> · '
         f'<a href="{cfg["UNSUB_LINKEDIN"]}" style="text-decoration:none;"><span style="display:inline-block;background:#0a66c2;'
         'color:#fff;font:bold 12px Arial;padding:2px 5px;border-radius:3px;">in</span> LinkedIn</a></p>'
-        f'<p>Fikrinizi değiştirirseniz <a href="{back}">listeye tekrar eklenmek istiyorum</a> yazmanız yeterli.</p>'
+        f'<p>Fikrinizi değiştirirseniz <a href="{back}">listeye tekrar eklenmek istiyorum</a> bağlantısına tıklamanız yeterli.</p>'
         '<p style="color:#6b7280;font-size:12px;">Bunu siz yapmadıysanız bu e-postayı yanıtlayarak bize bildirin.<br>'
         f"{brand}</p></div>"
     )
@@ -148,6 +182,10 @@ def notify(email: str) -> None:
     to_us["To"] = cfg["UNSUB_CONTACT_EMAIL"]
     to_us.set_content(f"{email} adresi çıkış listesine eklendi.\n")
 
+    _send(mail, to_user, to_us)
+
+
+def _send(mail: dict, *messages: EmailMessage) -> None:
     if mail["port"] == 465:
         smtp_cm = smtplib.SMTP_SSL(mail["server"], mail["port"], timeout=10)
     else:
@@ -157,5 +195,5 @@ def notify(email: str) -> None:
             smtp.starttls()
         if mail["username"]:
             smtp.login(mail["username"], mail["password"])
-        smtp.send_message(to_user)
-        smtp.send_message(to_us)
+        for m in messages:
+            smtp.send_message(m)

@@ -257,3 +257,67 @@ def test_goodbye_email_prefers_unsub_mail_settings(unsub_client, monkeypatch):
                UNSUB_MAIL_USERNAME="info@mechasofttech.com", UNSUB_MAIL_PASSWORD="x")
     client.post("/cikis/", data={"e": "a@example.com", "t": _token("a@example.com"), "confirm": "1"})
     assert ("mail.test", 465) in used and ("from", "info@mechasofttech.com") in used
+
+
+def _resub_token(email):
+    return _token("resub:" + email)
+
+
+def _opt_out(client, email="a@example.com"):
+    client.post("/cikis/", data={"e": email, "t": _token(email), "confirm": "1"})
+
+
+def test_resubscribe_asks_first_and_does_not_remove_on_get(unsub_client):
+    """What: opening the add-back link only shows a question; nothing is removed yet."""
+    client, store = unsub_client
+    _opt_out(client)
+    res = client.get("/cikis/geri", query_string={"e": "a@example.com", "t": _resub_token("a@example.com")})
+    assert "Listeye tekrar katılmak istiyor musunuz?" in res.get_data(as_text=True)
+    assert store.read_text(encoding="utf-8").split() == ["a@example.com"]
+
+
+def test_resubscribe_confirm_removes_address(unsub_client):
+    client, store = unsub_client
+    _opt_out(client)
+    _opt_out(client, "b@example.com")
+    res = client.post("/cikis/geri", data={"e": "a@example.com", "t": _resub_token("a@example.com"), "confirm": "1"})
+    assert "Tekrar aramıza hoş geldiniz" in res.get_data(as_text=True)
+    assert store.read_text(encoding="utf-8").split() == ["b@example.com"]
+    assert client.get("/cikis/liste?key=list-key").get_data(as_text=True).split() == ["b@example.com"]
+
+
+def test_opt_out_link_cannot_be_used_to_resubscribe(unsub_client):
+    """What: the signature of the opt-out link is rejected by the add-back page."""
+    client, store = unsub_client
+    _opt_out(client)
+    res = client.post("/cikis/geri", data={"e": "a@example.com", "t": _token("a@example.com"), "confirm": "1"})
+    assert res.status_code == 400
+    assert store.read_text(encoding="utf-8").split() == ["a@example.com"]
+
+
+def test_goodbye_page_links_to_signed_resubscribe(unsub_client):
+    client, _ = unsub_client
+    html = client.post("/cikis/", data={"e": "a@example.com", "t": _token("a@example.com"), "confirm": "1"}).get_data(as_text=True)
+    assert "/cikis/geri?e=a%40example.com&amp;t=" + _resub_token("a@example.com") in html
+
+
+def test_resubscribe_firestore_deletes_document(tmp_path, monkeypatch):
+    deleted = []
+
+    class Doc:
+        def __init__(self, id): self.id = id
+        def delete(self): deleted.append(self.id)
+
+    class Coll:
+        def document(self, id): return Doc(id)
+
+    from app.services import unsubscribe as svc
+    monkeypatch.setattr(svc, "_collection", lambda: Coll())
+
+    class Cfg(TestingConfig):
+        UNSUBSCRIBE_STORE = "firestore"
+        UNSUB_SECRET = "test-secret"
+
+    client = create_app(Cfg).test_client()
+    res = client.post("/cikis/geri", data={"e": "a@example.com", "t": _resub_token("a@example.com"), "confirm": "1"})
+    assert res.status_code == 200 and len(deleted) == 1

@@ -35,11 +35,24 @@ button{background:#0f2a43;color:#fff;border:0;border-radius:6px;padding:12px 22p
 {% elif state == "done" %}
   <h1>Talebiniz alındı</h1>
   <p>{{ email }} adresine bundan sonra tanıtım e-postası göndermeyeceğiz. Ayrıldığınız için üzgünüz.</p>
-  <p>Fikrinizi değiştirirseniz <a href="mailto:{{ config.UNSUB_CONTACT_EMAIL }}?subject=Listeye%20tekrar%20eklenmek%20istiyorum">listeye tekrar eklenmek istiyorum</a> yazmanız yeterli.</p>
+  <p>Fikrinizi değiştirirseniz <a href="{{ back_link }}">listeye tekrar eklenmek istiyorum</a> bağlantısına tıklamanız yeterli.</p>
   <p class="contact">Bize her zaman ulaşabilirsiniz:<br>
     <a href="mailto:{{ config.UNSUB_CONTACT_EMAIL }}">{{ config.UNSUB_CONTACT_EMAIL }}</a> ·
     <a href="{{ config.UNSUB_WEBSITE }}">Web sitemiz</a> ·
     <a href="{{ config.UNSUB_LINKEDIN }}"><span class="in">in</span>LinkedIn</a></p>
+{% elif state == "back_ask" %}
+  <h1>Listeye tekrar katılmak istiyor musunuz?</h1>
+  <p>Aşağıdaki adrese tanıtım e-postalarımızı yeniden göndermeye başlayacağız:</p>
+  <p class="email">{{ email }}</p>
+  <form method="post">
+    <input type="hidden" name="e" value="{{ email }}">
+    <input type="hidden" name="t" value="{{ token }}">
+    <button type="submit" name="confirm" value="1">Evet, listeye tekrar ekle</button>
+  </form>
+  <p class="muted">Fikrinizi değiştirdiyseniz bu sayfayı kapatmanız yeterli.</p>
+{% elif state == "back_done" %}
+  <h1>Tekrar aramıza hoş geldiniz</h1>
+  <p>{{ email }} adresi tanıtım listemize geri eklendi. İstediğiniz zaman mailin altındaki bağlantıdan yeniden çıkabilirsiniz.</p>
 {% elif state == "error" %}
   <h1>Bir sorun oluştu</h1>
   <p>Talebiniz kaydedilemedi. Lütfen {{ config.UNSUB_CONTACT_EMAIL }} adresine "ret" yazarak e-posta gönderin.</p>
