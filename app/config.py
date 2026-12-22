@@ -27,6 +27,15 @@ class Config:
     UNSUBSCRIBE_STORE = os.environ.get("UNSUBSCRIBE_STORE", "file")
     FIRESTORE_PROJECT = os.environ.get("FIRESTORE_PROJECT", "")  # empty = the project we run in
     FIRESTORE_COLLECTION = os.environ.get("FIRESTORE_COLLECTION", "unsubscribed")
+    # Own mail settings for the opt-out emails (company mailbox). If UNSUB_MAIL_SERVER is empty,
+    # the MAIL_* settings above are used. Port 465 = implicit SSL, others use STARTTLS.
+    UNSUB_MAIL_SERVER = os.environ.get("UNSUB_MAIL_SERVER", "")
+    UNSUB_MAIL_PORT = int(os.environ.get("UNSUB_MAIL_PORT", "465"))
+    UNSUB_MAIL_USERNAME = os.environ.get("UNSUB_MAIL_USERNAME", "")
+    UNSUB_MAIL_PASSWORD = os.environ.get("UNSUB_MAIL_PASSWORD", "")
+    UNSUB_MAIL_SENDER = os.environ.get("UNSUB_MAIL_SENDER", "")
+    # Address shown to people in the goodbye email and notified about each opt-out.
+    UNSUB_CONTACT_EMAIL = os.environ.get("UNSUB_CONTACT_EMAIL", "info@mechasofttech.com")
     UNSUB_LINKEDIN = os.environ.get("UNSUB_LINKEDIN", "https://www.linkedin.com/company/mechasoft-technology/")
     UNSUB_WEBSITE = os.environ.get("UNSUB_WEBSITE", "https://mechasofttech.com/tr/")
     UNSUB_BRAND = os.environ.get("UNSUB_BRAND", "Mechasoft Teknoloji ve Danışmanlık Ltd. Şti.")

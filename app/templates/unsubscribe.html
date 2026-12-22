@@ -35,17 +35,17 @@ button{background:#0f2a43;color:#fff;border:0;border-radius:6px;padding:12px 22p
 {% elif state == "done" %}
   <h1>Talebiniz alındı</h1>
   <p>{{ email }} adresine bundan sonra tanıtım e-postası göndermeyeceğiz. Ayrıldığınız için üzgünüz.</p>
-  <p>Fikrinizi değiştirirseniz <a href="mailto:{{ config.CONTACT_RECIPIENT }}?subject=Listeye%20tekrar%20eklenmek%20istiyorum">listeye tekrar eklenmek istiyorum</a> yazmanız yeterli.</p>
+  <p>Fikrinizi değiştirirseniz <a href="mailto:{{ config.UNSUB_CONTACT_EMAIL }}?subject=Listeye%20tekrar%20eklenmek%20istiyorum">listeye tekrar eklenmek istiyorum</a> yazmanız yeterli.</p>
   <p class="contact">Bize her zaman ulaşabilirsiniz:<br>
-    <a href="mailto:{{ config.CONTACT_RECIPIENT }}">{{ config.CONTACT_RECIPIENT }}</a> ·
+    <a href="mailto:{{ config.UNSUB_CONTACT_EMAIL }}">{{ config.UNSUB_CONTACT_EMAIL }}</a> ·
     <a href="{{ config.UNSUB_WEBSITE }}">Web sitemiz</a> ·
     <a href="{{ config.UNSUB_LINKEDIN }}"><span class="in">in</span>LinkedIn</a></p>
 {% elif state == "error" %}
   <h1>Bir sorun oluştu</h1>
-  <p>Talebiniz kaydedilemedi. Lütfen {{ config.CONTACT_RECIPIENT }} adresine "ret" yazarak e-posta gönderin.</p>
+  <p>Talebiniz kaydedilemedi. Lütfen {{ config.UNSUB_CONTACT_EMAIL }} adresine "ret" yazarak e-posta gönderin.</p>
 {% else %}
   <h1>Bağlantı geçersiz</h1>
-  <p>Bu bağlantı eksik ya da hatalı. Listeden çıkmak için {{ config.CONTACT_RECIPIENT }} adresine "ret" yazarak e-posta gönderebilirsiniz.</p>
+  <p>Bu bağlantı eksik ya da hatalı. Listeden çıkmak için {{ config.UNSUB_CONTACT_EMAIL }} adresine "ret" yazarak e-posta gönderebilirsiniz.</p>
 {% endif %}
   <p class="muted">{{ config.UNSUB_BRAND }}</p>
 </div>

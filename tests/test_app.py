@@ -191,11 +191,13 @@ def test_goodbye_email_is_html_with_logo(unsub_client, monkeypatch):
     from app.services import unsubscribe as svc
     monkeypatch.setattr(svc.smtplib, "SMTP", FakeSMTP)
     client.application.config["MAIL_SERVER"] = "smtp.test"
+    client.application.config["MAIL_SENDER"] = "gmail@example.com"
     client.post("/cikis/", data={"e": "a@example.com", "t": _token("a@example.com"), "confirm": "1"})
     user_msg = sent[0]
     assert user_msg["To"] == "a@example.com" and user_msg["Subject"] == "Listemizden çıkarıldınız"
     assert any(p.get_content_type() == "image/png" and p["Content-ID"] == "<logo>" for p in user_msg.walk())
-    assert sent[1]["To"] == client.application.config["CONTACT_RECIPIENT"]
+    assert user_msg["From"] == "gmail@example.com"
+    assert sent[1]["To"] == "info@mechasofttech.com"
 
 
 def test_unsubscribe_firestore_store(tmp_path, monkeypatch):
@@ -234,3 +236,24 @@ def test_unsubscribe_firestore_store(tmp_path, monkeypatch):
     assert len(docs) == 1
     assert client.get("/cikis/liste?key=list-key").get_data(as_text=True).split() == ["a@example.com"]
     assert not (tmp_path / "u.txt").exists()
+
+
+def test_goodbye_email_prefers_unsub_mail_settings(unsub_client, monkeypatch):
+    """What: UNSUB_MAIL_* settings (company mailbox) win over the site's MAIL_* settings."""
+    client, _ = unsub_client
+    used = []
+
+    class FakeSSL:
+        def __init__(self, server, port, timeout=None): used.append((server, port))
+        def __enter__(self): return self
+        def __exit__(self, *a): pass
+        def login(self, *a): used.append(("login", a[0]))
+        def send_message(self, m): used.append(("from", m["From"]))
+
+    from app.services import unsubscribe as svc
+    monkeypatch.setattr(svc.smtplib, "SMTP_SSL", FakeSSL)
+    cfg = client.application.config
+    cfg.update(MAIL_SERVER="smtp.gmail.com", UNSUB_MAIL_SERVER="mail.test", UNSUB_MAIL_PORT=465,
+               UNSUB_MAIL_USERNAME="info@mechasofttech.com", UNSUB_MAIL_PASSWORD="x")
+    client.post("/cikis/", data={"e": "a@example.com", "t": _token("a@example.com"), "confirm": "1"})
+    assert ("mail.test", 465) in used and ("from", "info@mechasofttech.com") in used

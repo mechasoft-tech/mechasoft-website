@@ -78,7 +78,7 @@ def add(email: str) -> None:
 def _goodbye(email: str) -> tuple[str, str]:
     """(plain text, html) of the short goodbye email. The HTML refers to the logo as cid:logo."""
     cfg = current_app.config
-    contact, brand = cfg["CONTACT_RECIPIENT"], cfg["UNSUB_BRAND"]
+    contact, brand = cfg["UNSUB_CONTACT_EMAIL"], cfg["UNSUB_BRAND"]
     back = f"mailto:{contact}?subject=Listeye%20tekrar%20eklenmek%20istiyorum"
     text = (
         "Merhaba,\n\n"
@@ -106,15 +106,36 @@ def _goodbye(email: str) -> tuple[str, str]:
     return text, html
 
 
+def _mail_settings() -> dict | None:
+    """SMTP settings for the opt-out emails: UNSUB_MAIL_* if set, else the site's MAIL_*."""
+    cfg = current_app.config
+    if cfg["UNSUB_MAIL_SERVER"]:
+        return {
+            "server": cfg["UNSUB_MAIL_SERVER"], "port": cfg["UNSUB_MAIL_PORT"],
+            "username": cfg["UNSUB_MAIL_USERNAME"], "password": cfg["UNSUB_MAIL_PASSWORD"],
+            "sender": cfg["UNSUB_MAIL_SENDER"] or cfg["UNSUB_MAIL_USERNAME"],
+            "starttls": cfg["UNSUB_MAIL_PORT"] != 465,
+        }
+    if cfg["MAIL_SERVER"]:
+        return {
+            "server": cfg["MAIL_SERVER"], "port": cfg["MAIL_PORT"],
+            "username": cfg["MAIL_USERNAME"], "password": cfg["MAIL_PASSWORD"],
+            "sender": cfg["MAIL_SENDER"],
+            "starttls": cfg["MAIL_PORT"] != 465 and cfg["MAIL_USE_TLS"],
+        }
+    return None
+
+
 def notify(email: str) -> None:
     """Goodbye email to the person and a note to us. Best effort: the list is already saved."""
     cfg = current_app.config
-    if not cfg["MAIL_SERVER"]:
+    mail = _mail_settings()
+    if mail is None:
         return
     text, html = _goodbye(email)
     to_user = EmailMessage()
     to_user["Subject"] = "Listemizden çıkarıldınız"
-    to_user["From"] = cfg["MAIL_SENDER"]
+    to_user["From"] = mail["sender"]
     to_user["To"] = email
     to_user.set_content(text)
     to_user.add_alternative(html, subtype="html")
@@ -123,19 +144,18 @@ def notify(email: str) -> None:
 
     to_us = EmailMessage()
     to_us["Subject"] = f"Listeden çıkış: {email}"
-    to_us["From"] = cfg["MAIL_SENDER"]
-    to_us["To"] = cfg["CONTACT_RECIPIENT"]
+    to_us["From"] = mail["sender"]
+    to_us["To"] = cfg["UNSUB_CONTACT_EMAIL"]
     to_us.set_content(f"{email} adresi çıkış listesine eklendi.\n")
 
-    # Port 465 is implicit SSL (the hosting mailbox); other ports use STARTTLS.
-    if cfg["MAIL_PORT"] == 465:
-        smtp_cm = smtplib.SMTP_SSL(cfg["MAIL_SERVER"], cfg["MAIL_PORT"], timeout=10)
+    if mail["port"] == 465:
+        smtp_cm = smtplib.SMTP_SSL(mail["server"], mail["port"], timeout=10)
     else:
-        smtp_cm = smtplib.SMTP(cfg["MAIL_SERVER"], cfg["MAIL_PORT"], timeout=10)
+        smtp_cm = smtplib.SMTP(mail["server"], mail["port"], timeout=10)
     with smtp_cm as smtp:
-        if cfg["MAIL_PORT"] != 465 and cfg["MAIL_USE_TLS"]:
+        if mail["starttls"]:
             smtp.starttls()
-        if cfg["MAIL_USERNAME"]:
-            smtp.login(cfg["MAIL_USERNAME"], cfg["MAIL_PASSWORD"])
+        if mail["username"]:
+            smtp.login(mail["username"], mail["password"])
         smtp.send_message(to_user)
         smtp.send_message(to_us)
